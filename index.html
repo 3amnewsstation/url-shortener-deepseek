@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A fast, free, and minimal URL shortener">
+  <title>URL Shortener</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: #ffffff;
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      --input-bg: #ffffff;
+      --primary: #0071e3;
+      --primary-hover: #0077ed;
+      --primary-text: #ffffff;
+      --success: #248a3d;
+      --error: #d32f2f;
+      --info: #555555;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.08);
+      --radius: 12px;
+      --transition: 0.2s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1a1a2e;
+      --card-bg: #16213e;
+      --text: #e4e4e7;
+      --text-secondary: #a1a1aa;
+      --border: #2d2d44;
+      --input-bg: #1e1e36;
+      --primary: #4da6ff;
+      --primary-hover: #66b3ff;
+      --primary-text: #0a0a1a;
+      --success: #4ade80;
+      --error: #f87171;
+      --info: #a0a0b0;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      transition: background var(--transition), color var(--transition);
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 2rem 1.75rem;
+      box-shadow: var(--shadow);
+      transition: background var(--transition), box-shadow var(--transition);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.75rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      font-size: 1.5rem;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all var(--transition);
+      color: var(--text);
+      background: var(--input-bg);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+
+    .input-field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    [data-theme="dark"] .input-field:focus {
+      box-shadow: 0 0 0 3px rgba(77, 166, 255, 0.2);
+    }
+
+    .input-field::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.6;
+    }
+
+    .inline-feedback {
+      font-size: 0.8rem;
+      margin-top: 0.35rem;
+      min-height: 1.2em;
+      transition: color var(--transition);
+    }
+
+    .inline-feedback.checking {
+      color: var(--info);
+    }
+    .inline-feedback.available {
+      color: var(--success);
+    }
+    .inline-feedback.taken {
+      color: var(--error);
+    }
+    .inline-feedback.error {
+      color: var(--error);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.8rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: var(--primary);
+      color: var(--primary-text);
+      transition: all var(--transition);
+      font-family: inherit;
+      letter-spacing: 0.01em;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+      box-shadow: var(--shadow-hover);
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .result-area {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--input-bg);
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      transition: all var(--transition);
+    }
+
+    .result-area.visible {
+      display: flex;
+    }
+
+    .result-url {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--primary);
+      word-break: break-all;
+      flex: 1;
+      text-decoration: none;
+    }
+    .result-url:hover {
+      text-decoration: underline;
+    }
+
+    .copy-btn {
+      background: var(--primary);
+      color: var(--primary-text);
+      border: none;
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+    .copy-btn:hover {
+      background: var(--primary-hover);
+    }
+    .copy-btn.copied {
+      background: var(--success);
+    }
+
+    .footer-text {
+      text-align: center;
+      margin-top: 1.25rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 400px) {
+      .card {
+        padding: 1.5rem 1.25rem;
+      }
+      .logo {
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <!-- Header -->
+      <div class="header">
+        <span class="logo">
+          <span class="logo-icon">🔗</span> Shortener
+        </span>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+
+      <!-- URL Input -->
+      <div class="form-group">
+        <label class="form-label" for="urlInput">Long URL</label>
+        <input
+          type="text"
+          class="input-field"
+          id="urlInput"
+          placeholder="https://example.com/your-long-url"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <div class="inline-feedback" id="urlFeedback"></div>
+      </div>
+
+      <!-- Custom Slug Input -->
+      <div class="form-group">
+        <label class="form-label" for="slugInput">Custom alias (optional)</label>
+        <input
+          type="text"
+          class="input-field"
+          id="slugInput"
+          placeholder="my-custom-link"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="50"
+        >
+        <div class="inline-feedback" id="slugFeedback"></div>
+      </div>
+
+      <!-- Submit Button -->
+      <button class="btn" id="shortenBtn" type="button">Shorten URL</button>
+
+      <!-- Result Area -->
+      <div class="result-area" id="resultArea">
+        <a class="result-url" id="resultLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button class="copy-btn" id="copyBtn" type="button">Copy</button>
+      </div>
+    </div>
+    <p class="footer-text">Free &amp; fast URL shortener. No tracking, no ads.</p>
+  </div>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js">
+  </script>
+
+  <script>
+    (function () {
+      // ============================================
+      // CONFIGURATION — Replace with your Supabase credentials
+      // ============================================
+      const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+      const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+      // ============================================
+      // DOM ELEMENTS
+      // ============================================
+      const urlInput = document.getElementById('urlInput');
+      const slugInput = document.getElementById('slugInput');
+      const urlFeedback = document.getElementById('urlFeedback');
+      const slugFeedback = document.getElementById('slugFeedback');
+      const shortenBtn = document.getElementById('shortenBtn');
+      const resultArea = document.getElementById('resultArea');
+      const resultLink = document.getElementById('resultLink');
+      const copyBtn = document.getElementById('copyBtn');
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const html = document.documentElement;
+
+      // ============================================
+      // SUPABASE CLIENT
+      // ============================================
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      // ============================================
+      // DARK MODE
+      // ============================================
+      function getPreferredTheme() {
+        const stored = localStorage.getItem('theme');
+        if (stored === 'dark' || stored === 'light') return stored;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function applyTheme(theme) {
+        html.setAttribute('data-theme', theme);
+        themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        localStorage.setItem('theme', theme);
+      }
+
+      applyTheme(getPreferredTheme());
+
+      themeToggle.addEventListener('click', () => {
+        const current = html.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      // ============================================
+      // UTILITY FUNCTIONS
+      // ============================================
+      function isValidURL(str) {
+        try {
+          const url = new URL(str);
+          return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+
+      function normalizeURL(str) {
+        const trimmed = str.trim();
+        if (!trimmed) return trimmed;
+        if (!/^https?:\/\//i.test(trimmed)) {
+          return 'https://' + trimmed;
+        }
+        return trimmed;
+      }
+
+      function isValidSlug(str) {
+        return /^[a-zA-Z0-9]+$/.test(str);
+      }
+
+      function generateSlug(length = 6) {
+        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < length; i++) {
+          result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return result;
+      }
+
+      // ============================================
+      // INLINE FEEDBACK HELPERS
+      // ============================================
+      function setFeedback(el, message, type) {
+        el.textContent = message;
+        el.className = 'inline-feedback ' + type;
+      }
+
+      function clearFeedback(el) {
+        el.textContent = '';
+        el.className = 'inline-feedback';
+      }
+
+      // ============================================
+      // SLUG AVAILABILITY CHECK (DEBOUNCED)
+      // ============================================
+      let debounceTimer = null;
+
+      async function checkSlugAvailability(slug) {
+        if (!slug || slug.length < 1) {
+          clearFeedback(slugFeedback);
+          return;
+        }
+        if (!isValidSlug(slug)) {
+          setFeedback(slugFeedback, 'Only letters (a-z, A-Z) and numbers (0-9) are allowed.', 'error');
+          return;
+        }
+        setFeedback(slugFeedback, 'Checking availability...', 'checking');
+
+        const { data, error } = await supabase
+          .from('urls')
+          .select('slug')
+          .eq('slug', slug)
+          .maybeSingle();
+
+        if (error) {
+          setFeedback(slugFeedback, 'Could not verify availability. Try again.', 'error');
+          return;
+        }
+
+        if (data) {
+          setFeedback(slugFeedback, '✗ This alias is already taken.', 'taken');
+        } else {
+          setFeedback(slugFeedback, '✓ This alias is available.', 'available');
+        }
+      }
+
+      slugInput.addEventListener('input', function () {
+        const slug = this.value.trim();
+        clearTimeout(debounceTimer);
+        if (!slug) {
+          clearFeedback(slugFeedback);
+          return;
+        }
+        if (!isValidSlug(slug)) {
+          setFeedback(slugFeedback, 'Only letters (a-z, A-Z) and numbers (0-9) are allowed.', 'error');
+          return;
+        }
+        debounceTimer = setTimeout(() => checkSlugAvailability(slug), 500);
+      });
+
+      // ============================================
+      // FIND AVAILABLE AUTO-GENERATED SLUG
+      // ============================================
+      async function findAvailableSlug(maxAttempts = 15) {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const length = attempt < 10 ? 6 : 7;
+          const candidate = generateSlug(length);
+          const { data } = await supabase
+            .from('urls')
+            .select('slug')
+            .eq('slug', candidate)
+            .maybeSingle();
+          if (!data) return candidate;
+        }
+        // Fallback: use longer random string
+        return generateSlug(10);
+      }
+
+      // ============================================
+      // SHORTEN URL
+      // ============================================
+      shortenBtn.addEventListener('click', async function () {
+        // Reset
+        clearFeedback(urlFeedback);
+        resultArea.classList.remove('visible');
+
+        const rawUrl = urlInput.value;
+        const urlToUse = normalizeURL(rawUrl);
+
+        // Validate URL
+        if (!urlToUse) {
+          setFeedback(urlFeedback, 'Please enter a URL.', 'error');
+          urlInput.focus();
+          return;
+        }
+        if (!isValidURL(urlToUse)) {
+          setFeedback(urlFeedback, 'Please enter a valid URL (must start with http:// or https://).', 'error');
+          urlInput.focus();
+          return;
+        }
+
+        let slug = slugInput.value.trim();
+
+        // Validate custom slug if provided
+        if (slug) {
+          if (!isValidSlug(slug)) {
+            setFeedback(slugFeedback, 'Only letters (a-z, A-Z) and numbers (0-9) are allowed.', 'error');
+            slugInput.focus();
+            return;
+          }
+          // Double-check availability before inserting
+          const { data: existing } = await supabase
+            .from('urls')
+            .select('slug')
+            .eq('slug', slug)
+            .maybeSingle();
+          if (existing) {
+            setFeedback(slugFeedback, '✗ This alias is already taken.', 'taken');
+            slugInput.focus();
+            return;
+          }
+        } else {
+          // Auto-generate
+          slug = await findAvailableSlug();
+        }
+
+        // Disable button during operation
+        shortenBtn.disabled = true;
+        shortenBtn.textContent = 'Shortening...';
+
+        // Insert into Supabase
+        const { error: insertError } = await supabase
+          .from('urls')
+          .insert({ slug: slug, original_url: urlToUse });
+
+        shortenBtn.disabled = false;
+        shortenBtn.textContent = 'Shorten URL';
+
+        if (insertError) {
+          if (insertError.code === '23505') {
+            // Unique violation — slug was taken between check and insert
+            setFeedback(slugFeedback, '✗ This alias was just taken. Please try another.', 'taken');
+          } else {
+            setFeedback(urlFeedback, 'Something went wrong. Please try again.', 'error');
+          }
+          return;
+        }
+
+        // Success — show result
+        const shortUrl = window.location.origin + '/' + slug;
+        resultLink.href = shortUrl;
+        resultLink.textContent = shortUrl;
+        resultArea.classList.add('visible');
+        copyBtn.textContent = 'Copy';
+        copyBtn.classList.remove('copied');
+
+        // Clear inputs
+        urlInput.value = '';
+        slugInput.value = '';
+        clearFeedback(urlFeedback);
+        clearFeedback(slugFeedback);
+
+        // Focus URL input for next use
+        urlInput.focus();
+      });
+
+      // ============================================
+      // COPY TO CLIPBOARD
+      // ============================================
+      copyBtn.addEventListener('click', async function () {
+        const url = resultLink.textContent;
+        try {
+          await navigator.clipboard.writeText(url);
+          copyBtn.textContent = 'Copied!';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied');
+          }, 2000);
+        } catch {
+          // Fallback
+          const input = document.createElement('input');
+          input.value = url;
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          document.body.removeChild(input);
+          copyBtn.textContent = 'Copied!';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied');
+          }, 2000);
+        }
+      });
+
+      // ============================================
+      // SUBMIT ON ENTER
+      // ============================================
+      urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') shortenBtn.click();
+      });
+      slugInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') shortenBtn.click();
+      });
+
+      // Auto-focus on load
+      urlInput.focus();
+    })();
+  </script>
+</body>
+</html>
